@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, user-scalable=no">
+	<title>$GODOT_PROJECT_NAME</title>
+	<style>
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body { color: white; background-color: #0a0a14; overflow: hidden; touch-action: none; font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+#inicio { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1.2rem; background-color: #0a0a14; text-align: center; padding: 1rem; }
+#inicio h1 { margin: 0; font-size: 2rem; letter-spacing: 0.05em; font-weight: normal; }
+#inicio p { margin: 0; color: #b8b8c8; }
+#btn-jugar { font-size: 1.2rem; padding: 0.8rem 2rem; border: 1px solid #e0c070; border-radius: 0.4rem; background: #2a2236; color: #f0e0a0; cursor: pointer; }
+#btn-jugar:hover { background: #3a3050; }
+#btn-jugar:disabled { opacity: 0.6; cursor: default; }
+#progreso { width: 50%; max-width: 320px; display: none; }
+#aviso { display: none; max-width: 32rem; background-color: #5b3943; border: 1px solid #9b3943; border-radius: 0.5rem; color: #e0e0e0; padding: 1rem; line-height: 1.3; }
+	</style>
+	$GODOT_HEAD_INCLUDE
+</head>
+<body>
+	<canvas id="canvas">Tu navegador no soporta canvas.</canvas>
+	<noscript>Tu navegador no tiene JavaScript activado.</noscript>
+
+	<div id="inicio">
+		<h1>La Dama Tapada</h1>
+		<p>Activa el sonido de tu equipo para la mejor experiencia.</p>
+		<button id="btn-jugar" type="button">Haz clic para jugar</button>
+		<progress id="progreso"></progress>
+		<div id="aviso"></div>
+	</div>
+
+	<script src="$GODOT_URL"></script>
+	<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const inicio = document.getElementById('inicio');
+	const boton = document.getElementById('btn-jugar');
+	const progreso = document.getElementById('progreso');
+	const aviso = document.getElementById('aviso');
+
+	function mostrarError(texto) {
+		aviso.textContent = texto;
+		aviso.style.display = 'block';
+		progreso.style.display = 'none';
+		boton.style.display = 'none';
+		console.error(texto);
+	}
+
+	const faltan = Engine.getMissingFeatures({ threads: false });
+	if (faltan.length !== 0) {
+		mostrarError('Tu navegador no puede ejecutar el juego. Falta: ' + faltan.join(', ') + '. Prueba con Chrome, Edge o Firefox actualizados.');
+		return;
+	}
+
+	let arrancado = false;
+	boton.addEventListener('click', function () {
+		if (arrancado) { return; }
+		arrancado = true;
+		boton.disabled = true;
+		boton.textContent = 'Cargando...';
+		progreso.style.display = 'block';
+		// El motor (y su AudioContext) se crea AHORA, después del clic del jugador.
+		engine.startGame({
+			'onProgress': function (actual, total) {
+				if (total > 0) {
+					progreso.max = total;
+					progreso.value = actual;
+				}
+			},
+		}).then(function () {
+			inicio.style.display = 'none';
+			const lienzo = document.getElementById('canvas');
+			lienzo.focus();
+		}, function (err) {
+			mostrarError('No se pudo iniciar el juego: ' + err);
+		});
+	});
+}());
+	</script>
+</body>
+</html>
